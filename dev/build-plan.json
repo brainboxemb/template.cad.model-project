@@ -9,7 +9,7 @@
       "artifacts": [
         "stl"
       ],
-      "built_source_sha": "49a6306d18f4cda71b0bf68b927044cd184fd049",
+      "built_source_sha": "1cb2150f4b8172bf28782c0f73b4439828797c3c",
       "commands": "models/simple-box/solidcraft.json",
       "dependencies": [],
       "drawings": [],
@@ -53,5 +53,5 @@
     "version": "0.49.0"
   },
   "source_ref": "dev",
-  "source_sha": "49a6306d18f4cda71b0bf68b927044cd184fd049"
+  "source_sha": "1cb2150f4b8172bf28782c0f73b4439828797c3c"
 }
