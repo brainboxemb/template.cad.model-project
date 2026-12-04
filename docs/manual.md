@@ -148,6 +148,24 @@ Use `main` -> `dev` only when `main` contains real content that `dev`
 does not have, such as a stable-branch hotfix. That integration also uses a
 merge commit.
 
+## Build performance evidence
+
+Every model build records `host-performance.json` with exact source and
+toolchain pins, variant count, host CPU constraints, wheel/compile/Docker
+pull/run timings and success/failure status. The current CI run publishes a
+job summary and `cad-performance-<run-id>` artifact. Host timing excludes
+checkout and publication; Docker run includes the entire container runtime.
+PR verification fetches only the exact head; permanent incremental builds
+and rolling publication keep full Git history.
+
+The released Forge replay adapter is not the independent Forge DEV native
+session adapter. No DEV executor or RPC counts are inferred from host timing.
+Forge v0.19.0 compiles each selected variant in a separate Python CLI;
+`scpf.headless.run_document` starts a fresh SolidCraft CLI per replay chunk
+and carries intermediate saved checkpoints. Snapshots and extra exports can
+start additional CLI processes. This is a separate lifecycle optimization
+problem, not evidence that the DEV worker benchmark applies here.
+
 ## CI modes
 
 ### Work branch / PR
