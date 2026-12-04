@@ -4,14 +4,6 @@ This file contains unfinished work only.
 
 ## Now
 
-### #148 — measured generic build telemetry
-
-Port accepted catalog host timing and shallow exact-head PR checkout to the
-released Forge adapter. Full build and CI gates on the template's current pin.
-No native worker rewrite, model changes, or release-pin changes. Audit actual
-release replay process lifecycle separately before any further optimization.
-
-
 ### #111 — make STL export quality explicit and adapter-owned
 
 Keep `artifacts: [stl]` backward compatible as a generic STL request with no
