@@ -1,13 +1,5 @@
 schema: 1
-branch: issue/141-test-overlay
-
-modules:
-  - build
-models:
-  - simple-box
-tasks:
-  - test
-  - build
-
-output:
-  scope: test
+branch: issue/148-build-performance
+modules: [build, ci]
+models: all
+tasks: [test, build]

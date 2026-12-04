@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
+from time import perf_counter
 import re
 import tempfile
 
 from .config import BuildConfigError, discover_models, load_project
 from .forge import build_wheel, compile_plan, tested_solidcraft_version
 from .native import run_native_batch
+from .performance import ModelProfile, phase, runtime_environment
 from .plan import resolve_plan, write_plan
 
 
@@ -49,36 +52,47 @@ def execute(
     if not plan["models"]:
         return plan_path
 
-    with tempfile.TemporaryDirectory(prefix="cad-model-forge-") as tmp:
-        wheel = build_wheel(
-            project.forge,
-            Path(tmp),
-            qualification_ref=forge_ref,
-        )
-        qualified = tested_solidcraft_version(wheel)
-        if qualified != project.solidcraft.version:
-            raise RuntimeError(
-                f"Forge {forge_ref or project.forge.version} qualifies "
-                f"SolidCraft {qualified}, "
-                f"but ci.yml pins {project.solidcraft.version}"
+    profile = ModelProfile()
+    started = perf_counter()
+    passed = False
+    try:
+        with profile.activate(), tempfile.TemporaryDirectory(prefix="cad-model-forge-") as tmp:
+            with phase("forge_wheel"):
+                wheel = build_wheel(
+                    project.forge, Path(tmp), qualification_ref=forge_ref)
+            with phase("forge_compile"):
+                qualified = tested_solidcraft_version(wheel)
+                if qualified != project.solidcraft.version:
+                    raise RuntimeError(
+                        f"Forge {forge_ref or project.forge.version} qualifies "
+                        f"SolidCraft {qualified}, "
+                        f"but ci.yml pins {project.solidcraft.version}"
+                    )
+                compile_plan(
+                    repo=repo, output_root=output_root, plan=plan, wheel=wheel)
+                write_plan(output_root, plan)
+            run_native_batch(
+                repo=repo,
+                output_root=output_root,
+                plan_path=plan_path,
+                forge_wheel=wheel,
+                image=project.solidcraft.image,
+                solidcraft_version=project.solidcraft.version,
             )
-
-        compile_plan(
-            repo=repo,
-            output_root=output_root,
-            plan=plan,
-            wheel=wheel,
-        )
-        # Forge compilation may discover generated artifacts such as native
-        # drawing PDFs. Persist the enriched plan before native replay.
-        write_plan(output_root, plan)
-        run_native_batch(
-            repo=repo,
-            output_root=output_root,
-            plan_path=plan_path,
-            forge_wheel=wheel,
-            image=project.solidcraft.image,
-            solidcraft_version=project.solidcraft.version,
-        )
+        passed = True
+    finally:
+        report = {
+            "schema": 1, "status": "passed" if passed else "failed",
+            "source_sha": plan.get("source_sha"),
+            "forge": plan.get("forge"), "solidcraft": plan.get("solidcraft"),
+            "variant_count": len(plan["models"]),
+            "elapsed_seconds": perf_counter() - started,
+            "environment": runtime_environment(),
+            "phases": profile.phases,
+        }
+        output_root.mkdir(parents=True, exist_ok=True)
+        (output_root / "host-performance.json").write_text(
+            json.dumps(report, indent=2) + "\n", encoding="utf-8")
+        print(f"Host performance: {json.dumps(report)}", flush=True)
 
     return plan_path
